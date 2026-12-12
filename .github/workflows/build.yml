@@ -1,0 +1,41 @@
+
+name: Build Phantom Client
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find ready-made mod JAR
+        id: jar
+        shell: bash
+        run: |
+          JAR=$(find . -maxdepth 2 -type f -name '*.jar' ! -path './.git/*' | head -n 1)
+          if [ -z "$JAR" ]; then
+            echo "No .jar file found in the repository."
+            exit 1
+          fi
+          echo "path=$JAR" >> "$GITHUB_OUTPUT"
+          echo "Found: $JAR"
+
+      - name: Verify JAR
+        shell: bash
+        run: |
+          test -s "${{ steps.jar.outputs.path }}"
+          jar tf "${{ steps.jar.outputs.path }}" > /dev/null
+          echo "JAR archive is valid."
+
+      - name: Upload mod artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phantom-client
+          path: ${{ steps.jar.outputs.path }}
+          if-no-files-found: error
